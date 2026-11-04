@@ -408,8 +408,8 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
         <p class="hint" style="margin:0">É o texto que aparece no laudo, embaixo da foto. Pode escrever antes ou depois de tirar a foto: depois da foto, tudo nesta tela vale para ela, e só dá para tirar a próxima depois de tocar em <b>Salvar foto</b>. Dá para ditar pelo microfone do teclado.</p>
       </section>
 
-      <details class="mais" id="an-box">
-        <summary>Classificação técnica: anomalia, grau de risco, prioridade e medições (opcional)</summary>
+      <details class="mais" id="an-box" open>
+        <summary>6 · Anomalia, grau de risco, prioridade e medições (opcional)</summary>
         <div class="stack" style="gap:12px">
           <div><p class="label" style="margin-bottom:6px">Anomalia</p><div class="chips" id="an-chips" role="group" aria-label="Anomalia"></div>
             <input type="text" id="an-outra" placeholder="Descreva a anomalia" autocomplete="off" hidden style="margin-top:8px"></div>
@@ -440,7 +440,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       </section>
 
       <details class="mais" id="sit-box">
-        <summary>Situação para medição de obra ou entrega de imóvel</summary>
+        <summary>7 · Situação para medição de obra ou entrega de imóvel (opcional)</summary>
         <div class="chips" id="sit-chips" role="group" aria-label="Situação"></div>
         <p class="hint">Vale para esta foto.</p>
       </details>
@@ -982,7 +982,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     sel.an = {tipo:"", outra:"", risco:"", prio:"", classe:"", causa:"", rec:""}; sel.anExtra = []; sel.meds = []; sel.detalhe = ""; ultAn = null;
     $("f-nota").value = lsGet("nota:"+id) || ""; $("f-det").value = "";
     sel.ambiente = lsGet("amb:"+id) || null;
-    sel.elemento = lsGet("el:"+id) || "Geral"; if (sel.elemento === "Vista geral") sel.elemento = "Geral";
+    sel.elemento = lsGet("el:"+id) || ""; if (sel.elemento === "Vista geral") sel.elemento = "Geral";
     sel.unidade = lsGet("un:"+id) || ""; sel.pav = lsGet("pav:"+id) || ""; mini.zoom = 1;
     sel.situacao = lsGet("sit:"+id) || "Sem marcação";
     plantaSel = lsGet("pl:"+id) || null;
@@ -1544,7 +1544,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var mais = MAIS_ELEM.concat((v && ELEM_EXTRA[v.tipo]) || []).concat(["Identificação (nº do imóvel)","Outro"]).filter(function(x,i,a){ return a.indexOf(x)===i; });
     var e2 = $("el2-chips"); e2.textContent = "";
     mais.forEach(function(x){ e2.appendChild(el("button",{class:"chip",type:"button","aria-pressed":String(sel.elemento===x),onclick:function(){ escolherElemento(x); }},[x])); });
-    if (base.indexOf(sel.elemento) < 0 && mais.indexOf(sel.elemento) < 0) sel.elemento = "Geral";
+    if (sel.elemento && base.indexOf(sel.elemento) < 0 && mais.indexOf(sel.elemento) < 0) sel.elemento = "Geral";
     if (mais.indexOf(sel.elemento) >= 0) $("mais-el").open = true;
     /* situação, quesitos, conclusão */
     var sb = $("sit-chips"); sb.textContent = "";
@@ -1612,10 +1612,10 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
   }
   function renderAlvo(){
     var v = vAtual(), pr = ehPredio(v);
-    var pronto = sel.ambiente && !(pr && (!sel.pav || (sel.pav !== "EXT" && !sel.unidade)));
+    var pronto = sel.ambiente && sel.elemento && !(pr && (!sel.pav || (sel.pav !== "EXT" && !sel.unidade)));
     var b = pronto ? baseFoto() : null;
-    if (b){ b.seq = proximoSeq(); }
-    $("alvo-txt").textContent = b ? etiquetaDe(b) : (pr && !sel.pav ? "Escolha o andar ou área" : pr && !sel.unidade && sel.pav !== "EXT" ? "Escolha a unidade" : "Escolha o ambiente");
+    if (b){ b.seq = vinc ? vinc.seq : proximoSeq(); }
+    $("alvo-txt").textContent = b ? etiquetaDe(b) : (pr && !sel.pav ? "Escolha o andar ou área" : pr && !sel.unidade && sel.pav !== "EXT" ? "Escolha a unidade" : !sel.ambiente ? "Escolha o ambiente" : "Escolha a parede (P1, P2…, Forro, Piso ou Geral)");
     $("alvo-txt").className = b ? "etq" : "";
     var extras = [];
     if (b){
@@ -1921,7 +1921,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
   }
 
   /* ---------- CAPTURA ---------- */
-  function localPronto(){ var v = vAtual(); return !!sel.ambiente && !(ehPredio(v) && (!sel.pav || (sel.pav !== "EXT" && !sel.unidade))); }
+  function localPronto(){ var v = vAtual(); return !!sel.ambiente && !!sel.elemento && !(ehPredio(v) && (!sel.pav || (sel.pav !== "EXT" && !sel.unidade))); }
   function podeFotografar(){ return !!(localPronto() && fotosCarregadas && db && assets); }
   function atualizarBotoes(){
     var ok = podeFotografar();
@@ -1932,7 +1932,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var files = Array.prototype.slice.call(input.files || []);
     input.value = "";
     if (!files.length) return;
-    if (!podeFotografar()){ toast(!localPronto() ? "Escolha o local e o ambiente e tire a foto de novo." : "Aguarde as fotos da vistoria carregarem."); return; }
+    if (!podeFotografar()){ toast(!localPronto() ? (sel.ambiente && !sel.elemento ? "Escolha a parede (P1, P2…, Forro, Piso ou Geral) antes da foto." : "Escolha o local e o ambiente antes da foto.") : "Aguarde as fotos da vistoria carregarem."); return; }
     if (vinc){ toast("Salve a foto F"+String(vinc.seq).padStart(3,"0")+" antes de tirar a próxima."); return; }
     encerrarVinculo(false);
     var nota = $("f-nota").value.trim();
@@ -3277,11 +3277,15 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var n = "F"+String(vinc.seq).padStart(3,"0");
     if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; }
     vinc.ultimo = ""; await salvarVinculo();
-    var seqS = vinc.seq; limparCamposFoto(seqS); encerrarVinculo(false); renderChips();
-    toast("Foto "+n+" salva com todos os dados. Pode tirar a próxima.");
+    var seqS = vinc.seq; limparCamposFoto(seqS); encerrarVinculo(false);
+    sel.elemento = ""; if (atual) lsSet("el:"+atual, "");
+    renderChips();
+    toast("Foto "+n+" salva. Para a próxima, escolha a parede (o ambiente continua "+sel.ambiente+").");
   }
   /* com uma foto sem salvar, não deixa mudar de local nem tirar outra */
   document.addEventListener("click", function(e){
+    var fb = e.target.closest && e.target.closest("label.filebtn");
+    if (fb && !vinc && atual && !localPronto()){ e.preventDefault(); e.stopPropagation(); toast(sel.ambiente && !sel.elemento ? "Escolha a parede (P1, P2…, Forro, Piso ou Geral) antes da foto." : "Escolha o andar, a unidade e o ambiente antes da foto."); return; }
     if (!vinc) return;
     var alvo = e.target.closest && e.target.closest("#pav-chips button, #un2-chips button, #un-chips button, #amb-chips button, #el-chips button, #el2-chips button, #mini-inner, #pl-chips button, #btn-marcar, #btn-voltar, label.filebtn, #in-camera, #in-galeria");
     if (!alvo) return;
