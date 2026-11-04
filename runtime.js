@@ -63,8 +63,16 @@
   window.EFFICACE_LOCAL = { assets: assets, db: db, pronto: pronto };
   window.claude = { use: async function(n){ await pronto; return ({db: db, assets: assets, downloads: downloads})[n] || null; } };
   if ("serviceWorker" in navigator){
-    navigator.serviceWorker.register("sw.js").then(function(){
-      if (!navigator.serviceWorker.controller){ navigator.serviceWorker.addEventListener("controllerchange", function(){ if (!sessionStorage.getItem("sw-recarregou")){ sessionStorage.setItem("sw-recarregou","1"); location.reload(); } }); }
+    var recarregando = false;
+    navigator.serviceWorker.addEventListener("controllerchange", function(){
+      if (recarregando) return; recarregando = true;
+      var ult = +(sessionStorage.getItem("sw-recarregou-em") || 0);
+      if (Date.now() - ult > 15000){ sessionStorage.setItem("sw-recarregou-em", String(Date.now())); location.reload(); }
+    });
+    navigator.serviceWorker.register("sw.js").then(function(reg){
+      var checar = function(){ try { reg.update(); } catch(e){} };
+      document.addEventListener("visibilitychange", function(){ if (document.visibilityState === "visible") checar(); });
+      setInterval(checar, 10*60*1000);
     }).catch(function(e){ console.warn("SW", e); });
   }
 })();

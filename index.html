@@ -297,6 +297,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       <button class="ghost" type="button" id="btn-paredes">▦ Como nomear as paredes</button>
     </div>
 
+    <p class="hint" style="margin:0;text-align:center">Versão do app: 8 · 04/11/2026</p>
     <details class="mais" id="listas-box">
       <summary>Minhas listas</summary>
       <p class="hint" style="margin:0 0 8px">Edite as opções que aparecem nos botões do Campo e no termo. Renomear ou apagar não altera as fotos já gravadas. “Outra” e “Sem anomalia” ficam sempre no fim.</p>
@@ -1162,14 +1163,14 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       var nome = achados[0].nome, mesmo = nome === sel.ambiente;
       if (!mesmo) escolherAmbiente(nome);
       pino = {pa: p.id, x: Math.round(pt[0]*10000)/10000, y: Math.round(pt[1]*10000)/10000}; lsSet("pino:"+atual, JSON.stringify(pino));
-      if (mesmo) renderChips(); else escolherElemento("Geral", true);
+      renderChips();
       return;
     }
     toast("Toque dentro de um ambiente desenhado.");
   });
   function chaveUn(){ var v = vAtual(); if (!ehPredio(v)) return sel.unidade || ""; var esc = escopoAtual(v); return esc==="ext" ? "EXT" : (sel.pav+"/"+(esc==="ac" ? "AC" : sel.unidade)); }
   function escolherAmbiente(a){
-    if (sel.ambiente !== a) limparPinoAoMudar();
+    if (sel.ambiente !== a){ limparPinoAoMudar(); sel.elemento = ""; lsSet("el:"+atual, ""); }
     sel.ambiente = a; lsSet("amb:"+atual,a); renderChips();
   }
   function escolherElemento(x, silencioso){
@@ -3278,14 +3279,14 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; }
     vinc.ultimo = ""; await salvarVinculo();
     var seqS = vinc.seq; limparCamposFoto(seqS); encerrarVinculo(false);
-    sel.elemento = ""; if (atual) lsSet("el:"+atual, "");
+    sel.elemento = ""; sel.ambiente = null; if (atual){ lsSet("el:"+atual, ""); lsSet("amb:"+atual, ""); }
     renderChips();
-    toast("Foto "+n+" salva. Para a próxima, escolha a parede (o ambiente continua "+sel.ambiente+").");
+    toast("Foto "+n+" salva. Para a próxima, escolha o ambiente e a parede.");
   }
   /* com uma foto sem salvar, não deixa mudar de local nem tirar outra */
   document.addEventListener("click", function(e){
     var fb = e.target.closest && e.target.closest("label.filebtn");
-    if (fb && !vinc && atual && !localPronto()){ e.preventDefault(); e.stopPropagation(); toast(sel.ambiente && !sel.elemento ? "Escolha a parede (P1, P2…, Forro, Piso ou Geral) antes da foto." : "Escolha o andar, a unidade e o ambiente antes da foto."); return; }
+    if (fb && !vinc && atual && !localPronto()){ e.preventDefault(); e.stopPropagation(); toast(sel.ambiente && !sel.elemento ? "Escolha a parede (P1, P2…, Forro, Piso ou Geral) antes da foto." : "Escolha o ambiente e a parede antes da foto."); return; }
     if (!vinc) return;
     var alvo = e.target.closest && e.target.closest("#pav-chips button, #un2-chips button, #un-chips button, #amb-chips button, #el-chips button, #el2-chips button, #mini-inner, #pl-chips button, #btn-marcar, #btn-voltar, label.filebtn, #in-camera, #in-galeria");
     if (!alvo) return;
