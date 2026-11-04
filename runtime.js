@@ -14,7 +14,7 @@
     return new Promise(function(res, rej){
       var t = idb.transaction(store, modo), st = t.objectStore(store), r = fn(st);
       t.oncomplete = function(){ res(r && "result" in r ? r.result : undefined); };
-      t.onerror = t.onabort = function(){ rej(t.error || new Error("idb")); };
+      t.onerror = t.onabort = function(){ var er = t.error || new Error("idb"); rej(er && (er.name === "QuotaExceededError" || /quota/i.test(er.message||"")) ? {code:"quota_or_state", erro: er} : er); };
     });
   }
   var docs = new Map(), subs = [];
@@ -24,7 +24,7 @@
   function snapDoc(k){ return { id: k.split("/").pop(), exists: docs.has(k), data: function(){ return clone(docs.get(k)); } }; }
   var agendado = false;
   function avisar(){ if (agendado) return; agendado = true; setTimeout(function(){ agendado = false; subs.slice().forEach(function(s){ try { s(); } catch(e){ console.error(e); } }); }, 0); }
-  async function gravar(k, v){ if (v === undefined){ docs.delete(k); await tx("docs","readwrite",function(st){ return st.delete(k); }); } else { docs.set(k, v); await tx("docs","readwrite",function(st){ return st.put(v, k); }); } avisar(); }
+  async function gravar(k, v){ if (v === undefined){ await tx("docs","readwrite",function(st){ return st.delete(k); }); docs.delete(k); } else { await tx("docs","readwrite",function(st){ return st.put(v, k); }); docs.set(k, v); } avisar(); }
   function consulta(col, ord){
     function lista(){ var ks = filhos(col).map(snapDoc); if (ord) ks.sort(function(a,b){ var x = (a.data()||{})[ord.f], y = (b.data()||{})[ord.f]; return (x>y?1:x<y?-1:0) * (ord.dir === "desc" ? -1 : 1); }); return ks; }
     return {

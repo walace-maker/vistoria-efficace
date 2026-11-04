@@ -297,7 +297,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       <button class="ghost" type="button" id="btn-paredes">▦ Como nomear as paredes</button>
     </div>
 
-    <p class="hint" style="margin:0;text-align:center">Versão do app: 9 · 04/11/2026</p>
+    <p class="hint" style="margin:0;text-align:center">Versão do app: 10 · 04/11/2026</p>
     <details class="mais" id="listas-box">
       <summary>Minhas listas</summary>
       <p class="hint" style="margin:0 0 8px">Edite as opções que aparecem nos botões do Campo e no termo. Renomear ou apagar não altera as fotos já gravadas. “Outra” e “Sem anomalia” ficam sempre no fim.</p>
@@ -620,7 +620,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     <label class="ghost filebtn" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:52px;font-weight:600;cursor:pointer;background:var(--surface)">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
       <span>Galeria</span>
-      <input type="file" id="in-galeria" accept="image/*" multiple aria-label="Escolher fotos da galeria">
+      <input type="file" id="in-galeria" accept="image/*" aria-label="Escolher foto da galeria">
     </label>
     <label class="primary filebtn" style="display:inline-flex;align-items:center;gap:8px;background:var(--verde);color:var(--on-verde);border-radius:10px;padding:12px 18px;min-height:52px;font-weight:700;cursor:pointer">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
@@ -977,6 +977,8 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
 
   /* ---------- VISTORIA ---------- */
   function abrir(id, provisorio){
+    var vincPendente = lsGet("vinc:"+id) || "";
+    if (vincPendente){ ["nota","sit","ques","amb","el"].forEach(function(k){ lsSet(k+":"+id, k==="ques" ? "[]" : ""); }); lsSet("vinc:"+id, ""); }
     ultimaFoto = null; try { $("ultima").hidden = true; } catch(e){}
     vinc = null; try { $("vinc-box").hidden = true; } catch(e){}
     atual = id; fotos = []; fotosCarregadas = false; provisorioV = provisorio || null; pavsRasc = null; fl = {pav:"", risco:"", prio:"", anom:""};
@@ -998,6 +1000,10 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       fotos = s.docs.map(function(d){ var o = Object.assign({}, d.data()); o.id = d.id; return o; });
       fotosCarregadas = true;
       renderGaleria(); renderChips(); if (aba === "estr") renderEstr();
+      if (vincPendente){
+        var fp = fotos.filter(function(x){ return x.id === vincPendente; })[0]; vincPendente = "";
+        if (fp && fp.pendente){ toast("A foto "+(fp.seq ? "F"+String(fp.seq).padStart(3,"0") : "")+" ficou sem salvar. Complete a legenda e salve."); setTimeout(function(){ abrirFolha(fp); try { $("sh-nota").focus(); } catch(e){} }, 400); }
+      }
     }, function(){ avisar("A conexão com as fotos caiu. Recarregue a página."); });
     pedirTelaAcesa();
     window.scrollTo(0,0);
@@ -1872,7 +1878,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       } catch(e){ res(null); }
     });
   }
-  var CAMPOS_FILA = ["key","vid","file","seq","etiqueta","unidade","ambiente","elemento","situacao","anomalia","grau","nota","t","capturada","origemData","origem","nomeOriginal","pino","upOrigId","upPrevId","hash","bytes","tipoOriginal","integro","medicao","quesitos","escopo","pavId","pav","pavCod","detalhe","anoms","risco","medicoes","fotoMedicao"];
+  var CAMPOS_FILA = ["key","vid","file","seq","etiqueta","unidade","ambiente","elemento","situacao","anomalia","grau","nota","t","capturada","origemData","origem","nomeOriginal","pino","upOrigId","upPrevId","hash","bytes","tipoOriginal","integro","medicao","quesitos","escopo","pavId","pav","pavCod","detalhe","anoms","risco","medicoes","fotoMedicao","pendente"];
   function paraFila(p){ var o = {}; CAMPOS_FILA.forEach(function(k){ if (p[k] !== undefined) o[k] = p[k]; }); return o; }
   async function guardar(p){
     var ok = await idbOp("readwrite", function(st){ return st.put(paraFila(p)); });
@@ -2164,11 +2170,15 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var v = vAtual(), pr = ehPredio(v), b = this; b.disabled = true;
     var ans = shAns.filter(function(a){ return a.tipo; }).map(function(a){ return {tipo:a.tipo, risco:a.risco||"", prio:a.prio||"", classe:a.classe||"", causa:(a.causa||"").trim(), rec:(a.rec||"").trim()}; });
     var meds = shMeds.filter(function(m){ return m.g && String(m.v||"").trim(); }).map(function(m){ return {g:m.g, v:String(m.v).trim(), u:m.u||"", i:m.i||""}; });
+    var faltaSh = [];
+    if ($("sh-nota").value.trim().length < 3) faltaSh.push("legenda");
+    if (ans.some(function(a){ return a.tipo !== "Sem anomalia" && (!a.risco || !a.prio); })) faltaSh.push("grau de risco e prioridade da anomalia");
+    if (faltaSh.length){ toast("Antes de salvar, preencha: "+faltaSh.join(", ")+"."); b.disabled = false; return; }
     var novo = { ambiente: $("sh-amb").value, elemento: $("sh-el").value, detalhe: $("sh-det").value.trim(), situacao: $("sh-sit").value,
       anoms: ans, anomalia: ans.length ? ans[0].tipo : "Nenhuma", risco: piorRisco(ans), grau: melhorPrio(ans),
       medicoes: meds, medicao: meds[0] || null, fotoMedicao: $("sh-fotomed").checked,
       quesitos: shQues.slice(), nota: $("sh-nota").value.trim(), destaque: $("sh-destaque").checked };
-      if (novo.nota) novo.pendente = false;
+      novo.pendente = false;
     if (pr){
       var pvId = $("sh-pav").value, esc = shEscopo(), pv = pavPorId(v, pvId);
       novo.escopo = esc; novo.pavId = esc==="ext" ? "" : pvId; novo.pav = esc==="ext" ? "" : (pv ? pv.nome : ""); novo.pavCod = esc==="ext" ? "" : (pv ? pv.cod : "");
@@ -3200,7 +3210,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
   });
 
   /* depois da foto, os campos da tela Campo passam a ser DESTA foto; a próxima começa em branco */
-  var vinc = null, vincTimer = null;
+  var vinc = null, vincTimer = null, vincGen = {};
   function chaveLocal(){ return chaveUn()+"|"+sel.ambiente+"|"+sel.elemento; }
   function camposDaFoto(){
     var b = baseFoto();
@@ -3217,6 +3227,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     try { renderAnomUI(); } catch(e){}
   }
   function vincular(p){
+    try { lsSet("vinc:"+p.vid, p.key); } catch(e){}
     vinc = {key: p.key, vid: p.vid, seq: p.seq, loc: chaveLocal(), ultimo: JSON.stringify(camposDaFoto())};
     $("vinc-txt").textContent = "✎ Preenchendo a foto F"+String(p.seq).padStart(3,"0")+" (já tirada). O que você mudar nesta tela vai para ela.";
     $("vinc-box").hidden = false; $("prev-titulo").textContent = "4 · Etiqueta e legenda da foto F"+String(p.seq).padStart(3,"0");
@@ -3226,25 +3237,25 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
   }
   function encerrarVinculo(limpar){
     if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; if (vinc) salvarVinculo(); }
-    var tinha = !!vinc; vinc = null;
+    var tinha = !!vinc; if (vinc){ try { lsSet("vinc:"+vinc.vid, ""); } catch(e){} } vinc = null;
     try { $("vinc-box").hidden = true; $("prev-titulo").textContent = "4 · Etiqueta e legenda da próxima foto"; $("ultima").hidden = true; $("capbar").classList.remove("travada"); } catch(e){}
     if (limpar && tinha){ limparCamposFoto(); try { renderChips(); } catch(e){} }
   }
   function agendarVinculo(){
     if (!vinc) return;
     if (vinc.vid !== atual){ vinc = null; return; }
-    if (chaveLocal() !== vinc.loc){ encerrarVinculo(true); return; }
+    if (chaveLocal() !== vinc.loc){ var sqx = vinc.seq; encerrarVinculo(true); toast("A foto F"+String(sqx).padStart(3,"0")+" ficou sem salvar: abra-a na aba Fotos e complete."); return; }
     if (vincTimer) clearTimeout(vincTimer);
     vincTimer = setTimeout(function(){ vincTimer = null; salvarVinculo(); }, 600);
   }
   async function salvarVinculo(){
     if (!vinc) return;
     var c = camposDaFoto(), js = JSON.stringify(c); if (js === vinc.ultimo) return; vinc.ultimo = js;
-    var key = vinc.key, vid = vinc.vid;
+    var key = vinc.key, vid = vinc.vid, g = vincGen[key] = (vincGen[key] || 0) + 1;
     var p0 = pend.filter(function(x){ return x.key === key; })[0];
     if (p0){ Object.assign(p0, c); try { await guardar(p0); } catch(e){} }
-    var tentar = async function(n){ try { await db.doc("vistorias/"+vid+"/fotos/"+key).update(c); } catch(e){ if (n < 8) setTimeout(function(){ tentar(n+1); }, 1200); } };
-    tentar(0); setTimeout(function(){ if (vinc && vinc.key === key && vinc.ultimo !== js) return; tentar(0); }, 2500);
+    var tentar = async function(n){ if (vincGen[key] !== g) return; try { await db.doc("vistorias/"+vid+"/fotos/"+key).update(c); } catch(e){ if (n < 10) setTimeout(function(){ tentar(n+1); }, 1200); } };
+    tentar(0); setTimeout(function(){ tentar(0); }, 2500);
   }
   $("btn-vinc-nova").addEventListener("click", function(){
     if (!vinc) return; var f = fotos.filter(function(x){ return x.id === vinc.key; })[0];
