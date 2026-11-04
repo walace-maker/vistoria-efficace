@@ -75,7 +75,7 @@ textarea{min-height:64px;resize:vertical}
 .capbar .wrap{display:flex;gap:10px;align-items:center;padding-block:10px 0}
 .capbar .alvo{flex:1;min-width:0;font-size:13px;color:var(--muted);line-height:1.25}
 .capbar .alvo b{display:block;color:var(--fg);font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.capbar button.primary{padding:12px 18px}
+.capbar button.primary{padding:12px 18px}.capbar .ultima{padding-block:8px 0;font-size:13.5px;color:var(--muted)}.capbar .ultima span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.capbar .ultima b{color:var(--verde)}.capbar .ultima button{min-height:40px;padding:8px 12px;font-weight:700}
 .filebtn{position:relative;overflow:hidden}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 /* galeria */
@@ -436,9 +436,9 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       </details>
 
       <section class="field">
-        <label for="f-nota" class="label" style="margin:0">Observação da foto (opcional)</label>
-        <textarea id="f-nota" placeholder="O que a foto mostra. Ex.: fissura diagonal a partir do canto da janela" rows="2"></textarea>
-        <p class="hint" style="margin:0">Dá para ditar pelo microfone do teclado. Vai só na próxima foto.</p>
+        <label for="f-nota" class="label" style="margin:0">Observação da PRÓXIMA foto (escreva antes de fotografar)</label>
+        <textarea id="f-nota" placeholder="O que a próxima foto vai mostrar. Ex.: fissura diagonal a partir do canto da janela" rows="2"></textarea>
+        <p class="hint" style="margin:0">Dá para ditar pelo microfone do teclado. Já tirou a foto? Use “Escrever nesta foto” na barra de baixo, que a observação vai para a foto certa.</p>
       </section>
     </div>
 
@@ -607,6 +607,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
 </main>
 
 <div class="capbar" id="capbar" hidden>
+  <div class="wrap ultima" id="ultima" hidden><span id="ultima-txt"></span><button class="ghost" type="button" id="btn-ultima">✎ Escrever nesta foto</button></div>
   <div class="wrap">
     <div class="alvo"><b id="alvo-txt">Escolha o ambiente</b><span id="alvo-sub">A foto será salva neste local</span></div>
     <label class="ghost filebtn" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:52px;font-weight:600;cursor:pointer;background:var(--surface)">
@@ -961,6 +962,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
 
   /* ---------- VISTORIA ---------- */
   function abrir(id, provisorio){
+    ultimaFoto = null; try { $("ultima").hidden = true; } catch(e){}
     atual = id; fotos = []; fotosCarregadas = false; provisorioV = provisorio || null; pavsRasc = null; fl = {pav:"", risco:"", prio:"", anom:""};
     sel.an = {tipo:"", outra:"", risco:"", prio:"", classe:"", causa:"", rec:""}; sel.anExtra = []; sel.meds = []; sel.detalhe = ""; ultAn = null;
     $("f-nota").value = lsGet("nota:"+id) || ""; $("f-det").value = "";
@@ -1994,7 +1996,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       var i = pend.indexOf(p); if (i >= 0) pend.splice(i,1);
       await esquecer(p);
       try { URL.revokeObjectURL(p.url); } catch(e){}
-      if (p.vid===atual) toast(p.etiqueta+(window.EFFICACE_LOCAL ? " salva" : " enviada"));
+      if (p.vid===atual){ toast(p.etiqueta+(window.EFFICACE_LOCAL ? " salva" : " enviada")); mostrarUltima(p); }
     } catch(e){
       var codigo = e && e.code;
       if (codigo==="too_large" || codigo==="unsupported_type" || codigo==="invalid_request"){
@@ -3149,6 +3151,21 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       el("b",{text:"Como usar o Vistoria Efficace"}),
       el("button",{class:"ghost",type:"button",style:"background:#fff",onclick:function(){ try { vid.pause(); } catch(e){} ov.remove(); }},["Fechar"])]);
     ov.appendChild(barra); ov.appendChild(vid); document.body.appendChild(ov);
+  });
+
+  /* última foto: escrever a observação depois de fotografar, na foto certa */
+  var ultimaFoto = null;
+  function mostrarUltima(p){
+    ultimaFoto = {key: p.key, vid: p.vid};
+    var n = p.seq ? "F"+String(p.seq).padStart(3,"0") : "";
+    $("ultima-txt").innerHTML = ""; $("ultima-txt").appendChild(el("b",{text:"✓ "+n+" salva"})); $("ultima-txt").appendChild(document.createTextNode(p.nota ? " · com observação" : " · sem observação"));
+    $("ultima").hidden = false;
+  }
+  $("btn-ultima").addEventListener("click", function(){
+    if (!ultimaFoto || ultimaFoto.vid !== atual) return;
+    var f = fotos.filter(function(x){ return x.id === ultimaFoto.key; })[0];
+    if (!f){ toast("A foto ainda está sendo gravada. Toque de novo em 1 segundo."); return; }
+    abrirFolha(f); setTimeout(function(){ try { $("sh-nota").focus(); $("sh-nota").scrollIntoView({block:"center"}); } catch(e){} }, 250);
   });
 
   /* copiar legendas */
