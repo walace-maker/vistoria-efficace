@@ -297,7 +297,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       <button class="ghost" type="button" id="btn-paredes">▦ Como nomear as paredes</button>
     </div>
 
-    <p class="hint" style="margin:0;text-align:center">Versão do app: 8 · 04/11/2026</p>
+    <p class="hint" style="margin:0;text-align:center">Versão do app: 9 · 04/11/2026</p>
     <details class="mais" id="listas-box">
       <summary>Minhas listas</summary>
       <p class="hint" style="margin:0 0 8px">Edite as opções que aparecem nos botões do Campo e no termo. Renomear ou apagar não altera as fotos já gravadas. “Outra” e “Sem anomalia” ficam sempre no fim.</p>
@@ -1823,6 +1823,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
               f.liberada ? el("span",{class:"estado",text:"Arquivada no Drive"}) : el("img",{src:BLOB+f.asset,alt:(f.ambiente||"")+" – "+(f.elemento||""),loading:"lazy"}),
               el("span",{class:"num",text:numeros[f.id]}),
               f.destaque ? el("span",{class:"star",text:"LAUDO"}) : null,
+              f.pendente ? el("span",{class:"estado erro",text:"Sem salvar"}) : null,
               (f.grau || f.risco) ? el("span",{class:"risco "+(f.risco==="Crítico" ? "P1" : f.risco==="Médio" ? "P2" : f.grau || "P3"),text:[f.risco, f.grau].filter(Boolean).join(" · ")}) : null
             ]),
             el("div",{class:"cap"},[
@@ -1958,7 +1959,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       pend.push(p); await guardar(p);
       enfileirar(p);
     }
-    if (files.length === 1 && atual === vid) vincular(p); else limparCamposFoto();
+    if (files.length === 1 && atual === vid){ p.pendente = true; try { await guardar(p); } catch(e){} vincular(p); } else limparCamposFoto();
     if (atual===vid){ renderGaleria(); renderChips(); }
     toast(files.length>1 ? files.length+" fotos na fila: "+local(base) : s0Etq(s0, base)+" salva");
   }
@@ -2019,7 +2020,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
           anomalia: p.anomalia, grau: p.grau, medicao: p.medicao || null, quesitos: p.quesitos || [],
           escopo: p.escopo || "", pavId: p.pavId || "", pav: p.pav || "", pavCod: p.pavCod || "", detalhe: p.detalhe || "",
           anoms: p.anoms || [], risco: p.risco || "", medicoes: p.medicoes || [], fotoMedicao: !!p.fotoMedicao,
-          nota: p.nota, destaque: false, t: p.t, pino: p.pino, enviada: Date.now()
+          nota: p.nota, destaque: false, t: p.t, pino: p.pino, enviada: Date.now(), pendente: !!p.pendente
         });
       }
       var i = pend.indexOf(p); if (i >= 0) pend.splice(i,1);
@@ -2167,6 +2168,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       anoms: ans, anomalia: ans.length ? ans[0].tipo : "Nenhuma", risco: piorRisco(ans), grau: melhorPrio(ans),
       medicoes: meds, medicao: meds[0] || null, fotoMedicao: $("sh-fotomed").checked,
       quesitos: shQues.slice(), nota: $("sh-nota").value.trim(), destaque: $("sh-destaque").checked };
+      if (novo.nota) novo.pendente = false;
     if (pr){
       var pvId = $("sh-pav").value, esc = shEscopo(), pv = pavPorId(v, pvId);
       novo.escopo = esc; novo.pavId = esc==="ext" ? "" : pvId; novo.pav = esc==="ext" ? "" : (pv ? pv.nome : ""); novo.pavCod = esc==="ext" ? "" : (pv ? pv.cod : "");
@@ -2175,6 +2177,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     novo.etiqueta = etiquetaDe(Object.assign({}, editando, novo));
     try {
       await db.doc("vistorias/"+atual+"/fotos/"+editando.id).update(novo);
+      if (vinc && editando && vinc.key === editando.id){ var sq = vinc.seq; if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; } encerrarVinculo(false); limparCamposFoto(sq); renderChips(); }
       toast("Foto atualizada"); fecharFolha();
     } catch(e){ toast("Não foi possível salvar. Tente de novo."); }
     b.disabled = false;
@@ -2186,6 +2189,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     try {
       await db.doc("vistorias/"+atual+"/fotos/"+f.id).delete();
       if (assets){ try { await assets.delete(f.asset); } catch(e){} if (f.original){ try { await assets.delete(f.original); } catch(e){} } }
+      if (vinc && vinc.key === f.id){ if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; } encerrarVinculo(false); limparCamposFoto(); renderChips(); }
       toast("Foto excluída"); fecharFolha();
     } catch(e){ toast("Não foi possível excluir."); }
     this.disabled = false;
@@ -2367,6 +2371,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     fotos.forEach(function(f){ var k = local(f); grupos[k] = grupos[k] || {geral:false, n:0}; grupos[k].n++; if (ehGeral(f.elemento)) grupos[k].geral = true; });
     Object.keys(grupos).forEach(function(k){ if (!grupos[k].geral) add(false, k+": falta a vista geral do ambiente ("+grupos[k].n+(grupos[k].n>1?" fotos":" foto")+" de detalhe)"); });
     fotos.forEach(function(f){ anomsDe(f).forEach(function(a){ if ((a.tipo==="Fissura" || a.tipo==="Trinca") && !medsDe(f).some(function(m){ return m.g==="fissura"; })) add(false, (f.etiqueta||"Foto")+": "+a.tipo.toLowerCase()+" sem abertura medida"); }); });
+    fotos.filter(function(f){ return f.pendente; }).forEach(function(f){ add(false, (f.etiqueta||"Foto")+": ficou sem salvar (sem legenda). Abra a foto e complete."); });
     var pres = (v.presentes || []);
     add(pres.length > 0, "Presentes registrados ("+pres.length+")");
     add(pres.length > 0 && pres.every(function(p){ return !!p.assin; }), "Termo de comparecimento assinado por todos");
@@ -3238,8 +3243,8 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var key = vinc.key, vid = vinc.vid;
     var p0 = pend.filter(function(x){ return x.key === key; })[0];
     if (p0){ Object.assign(p0, c); try { await guardar(p0); } catch(e){} }
-    var tentar = async function(n){ try { await db.doc("vistorias/"+vid+"/fotos/"+key).update(c); } catch(e){ if (n < 5) setTimeout(function(){ tentar(n+1); }, 1200); } };
-    tentar(0);
+    var tentar = async function(n){ try { await db.doc("vistorias/"+vid+"/fotos/"+key).update(c); } catch(e){ if (n < 8) setTimeout(function(){ tentar(n+1); }, 1200); } };
+    tentar(0); setTimeout(function(){ if (vinc && vinc.key === key && vinc.ultimo !== js) return; tentar(0); }, 2500);
   }
   $("btn-vinc-nova").addEventListener("click", function(){
     if (!vinc) return; var f = fotos.filter(function(x){ return x.id === vinc.key; })[0];
@@ -3278,7 +3283,11 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var n = "F"+String(vinc.seq).padStart(3,"0");
     if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; }
     vinc.ultimo = ""; await salvarVinculo();
-    var seqS = vinc.seq; limparCamposFoto(seqS); encerrarVinculo(false);
+    var kS = vinc.key, vS = vinc.vid, pS = pend.filter(function(x){ return x.key === kS; })[0];
+    if (pS){ pS.pendente = false; try { await guardar(pS); } catch(e){} }
+    var marcar = async function(t){ try { await db.doc("vistorias/"+vS+"/fotos/"+kS).update({pendente: false}); } catch(e){ if (t < 6) setTimeout(function(){ marcar(t+1); }, 1000); } }; marcar(0);
+    var seqS = vinc.seq; if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; }
+    encerrarVinculo(false); limparCamposFoto(seqS);
     sel.elemento = ""; sel.ambiente = null; if (atual){ lsSet("el:"+atual, ""); lsSet("amb:"+atual, ""); }
     renderChips();
     toast("Foto "+n+" salva. Para a próxima, escolha o ambiente e a parede.");
