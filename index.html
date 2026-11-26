@@ -156,6 +156,11 @@ details.mais[open] summary{margin-bottom:10px}
 .ck li{display:flex;gap:8px;align-items:flex-start}
 .ck li::before{content:"";flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--lima)}
 .ck li.falta::before{background:var(--p2)}
+.ck .ckt{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.ck .ckt small{color:var(--muted,#6b6b6b);font-size:12.5px;line-height:1.3}
+.ck .ckb{flex:none;border:1px solid var(--line);background:var(--surface);color:var(--verde);border-radius:8px;padding:4px 10px;font-weight:700;font-size:13px;cursor:pointer;min-height:32px}
+.ck .ckg{font-weight:700;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--verde);margin-top:6px}.ck .ckg::before{display:none}
+.frases{display:flex;flex-wrap:wrap;gap:6px}.frases button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 11px;font-size:13.5px;cursor:pointer;min-height:34px;text-align:left}
+
 .linha{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
 .linha .txt{min-width:0;flex:1 1 160px;overflow-wrap:anywhere;font-size:15px}
 .linha .txt small{display:block;color:var(--muted);font-size:13px}
@@ -297,18 +302,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       <button class="ghost" type="button" id="btn-paredes">▦ Como nomear as paredes</button>
     </div>
 
-    <details class="mais"><summary><b>📷 Foto com a qualidade máxima do iPhone</b></summary>
-      <p class="hint">O botão <b>Foto</b> abre a câmera simplificada do navegador (12 MP). Para a mesma qualidade da Câmera do iPhone (24 MP, com o processamento da Apple):</p>
-      <ol class="hint" style="padding-left:20px;margin:4px 0">
-        <li>Escolha o ambiente e a parede no app, como sempre.</li>
-        <li>Abra a <b>Câmera do iPhone</b> (deslize para a esquerda na tela bloqueada ou use o atalho) e tire a foto.</li>
-        <li>Volte ao app, toque em <b>Galeria</b> e escolha a foto que acabou de tirar.</li>
-        <li>Escreva a legenda e toque em <b>Salvar foto</b>.</li>
-      </ol>
-      <p class="hint">No iPhone, deixe em Ajustes → Câmera → Formatos: <b>Mais Compatível</b> (JPEG) e Modo Foto <b>24 MP</b>. A foto original vai inteira para o Drive.</p>
-    </details>
-
-    <p class="hint" style="margin:0;text-align:center">Versão do app: 11 · 26/11/2026</p>
+    <p class="hint" style="margin:0;text-align:center">Versão do app: 12 · 26/11/2026</p>
     <details class="mais" id="listas-box">
       <summary>Minhas listas</summary>
       <p class="hint" style="margin:0 0 8px">Edite as opções que aparecem nos botões do Campo e no termo. Renomear ou apagar não altera as fotos já gravadas. “Outra” e “Sem anomalia” ficam sempre no fim.</p>
@@ -416,8 +410,9 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
 
       <section class="field">
         <label for="f-nota" class="label" style="margin:0">5 · Legenda da foto: o que está acontecendo</label>
+        <div class="frases" id="frases" aria-label="Frases que você mais usa"></div>
         <textarea id="f-nota" placeholder="Ex.: Fissura diagonal partindo do canto superior da janela, com abertura de aproximadamente 1 mm e sem sinais de umidade." rows="3"></textarea>
-        <p class="hint" style="margin:0">É o texto que aparece no laudo, embaixo da foto. Pode escrever antes ou depois de tirar a foto: depois da foto, tudo nesta tela vale para ela, e só dá para tirar a próxima depois de tocar em <b>Salvar foto</b>. Dá para ditar pelo microfone do teclado.</p>
+        <p class="hint" style="margin:0">Toque numa frase acima para usar (as que você mais escreve aparecem primeiro; toque de novo para juntar outra). É o texto que aparece no laudo, embaixo da foto. Pode escrever antes ou depois de tirar a foto: depois da foto, tudo nesta tela vale para ela, e só dá para tirar a próxima depois de tocar em <b>Salvar foto</b>. Dá para ditar pelo microfone do teclado.</p>
       </section>
 
       <details class="mais" id="an-box" open>
@@ -429,7 +424,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
             <div><p class="label" style="margin-bottom:6px">Grau de risco</p><div class="chips" id="risco-chips" role="group" aria-label="Grau de risco"></div></div>
             <div><p class="label" style="margin-bottom:6px">Prioridade de intervenção</p><div class="chips" id="grau-chips" role="group" aria-label="Prioridade"></div>
               <p class="hint">P1: afeta saúde ou segurança, paralisa funções ou reduz vida útil. P2: compromete parte da funcionalidade. P3: pode ser tratada com ação planejada.</p></div>
-            <div class="field"><label for="an-classe">Tipo de anomalia ou falha</label><select id="an-classe"></select></div>
+            <div><p class="label" style="margin-bottom:6px">Tipo de anomalia ou falha</p><div class="chips" id="classe-chips" role="group" aria-label="Tipo de anomalia ou falha"></div><select id="an-classe" hidden aria-hidden="true"></select></div>
             <div class="field"><label for="an-causa">Provável causa (use o microfone do teclado para ditar)</label><textarea id="an-causa" rows="2" placeholder="Ex.: falta de impermeabilização na laje de cobertura"></textarea></div>
             <div class="field"><label for="an-rec">Recomendação (use o microfone do teclado para ditar)</label><textarea id="an-rec" rows="2" placeholder="Ex.: refazer a impermeabilização e recompor o revestimento"></textarea></div>
             <div class="acoes"><button class="ghost" type="button" id="btn-an-somar">+ Somar outra anomalia a esta foto</button><button class="ghost" type="button" id="btn-an-limpar">Limpar anomalias</button></div>
@@ -630,7 +625,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     <div class="alvo"><b id="alvo-txt">Escolha o ambiente</b><span id="alvo-sub">A foto será salva neste local</span></div>
     <label class="ghost filebtn" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:52px;font-weight:600;cursor:pointer;background:var(--surface)">
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
-      <span>Galeria<small style="display:block;font-size:10px;font-weight:500;opacity:.75;line-height:1.1">qualidade máxima</small></span>
+      <span>Galeria</span>
       <input type="file" id="in-galeria" accept="image/*" aria-label="Escolher foto da galeria">
     </label>
     <label class="primary filebtn" style="display:inline-flex;align-items:center;gap:8px;background:var(--verde);color:var(--on-verde);border-radius:10px;padding:12px 18px;min-height:52px;font-weight:700;cursor:pointer">
@@ -1700,6 +1695,8 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var gb = $("grau-chips"); gb.textContent = "";
     GRAUS.forEach(function(x){ gb.appendChild(el("button",{class:"chip",type:"button","aria-pressed":String(a.prio===x),onclick:function(){ a.prio = (a.prio===x) ? "" : x; renderAnomUI(); renderAlvo(); }},[GRAU_TXT[x]])); });
     encher($("an-classe"), [["","Não classificado"]].concat(listas.classes.map(function(c){ return [c,c]; })), a.classe || "");
+    var cb = $("classe-chips"); cb.textContent = "";
+    listas.classes.forEach(function(x){ cb.appendChild(el("button",{class:"chip",type:"button","aria-pressed":String(a.classe===x),onclick:function(){ a.classe = (a.classe===x) ? "" : x; renderAnomUI(); agendarVinculo(); }},[x])); });
     $("an-causa").value = a.causa || ""; $("an-rec").value = a.rec || "";
     var lb = $("an-lista"); lb.textContent = "";
     sel.anExtra.forEach(function(x, i){
@@ -2385,18 +2382,21 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     var v = vAtual() || {}; var ul = $("checklist"); ul.textContent = "";
     var itens = [];
     var tem = function(fn){ return fotos.some(fn); };
-    var add = function(ok, txt){ itens.push({ok:ok, txt:txt}); };
-    add(tem(function(f){ return /^Fachada/.test(f.ambiente||"") && ehGeral(f.elemento); }), "Fachada: vista geral do imóvel");
-    add(tem(function(f){ return f.elemento==="Identificação (nº do imóvel)"; }), "Número ou identificação do imóvel");
+    var add = function(ok, txt, sub, foto){ itens.push({ok:ok, txt:txt, sub:sub||"", foto:foto||null}); };
+    var nomeEl = function(e){ var m = /^P(\d+)$/.exec(e||""); return m ? "Parede "+m[1] : (e||""); };
+    var ondeFoto = function(f){ return [local(f), nomeEl(f.elemento)].filter(Boolean).join(" · "); };
+    var nFoto = function(f){ return "Foto F"+String(f.seq||0).padStart(3,"0"); };
+    add(tem(function(f){ return /^Fachada/.test(f.ambiente||"") && ehGeral(f.elemento); }), "Foto da fachada inteira", "Externo → Fachada frontal → Geral");
+    add(tem(function(f){ return f.elemento==="Identificação (nº do imóvel)"; }), "Foto do número do imóvel", "Externo → Fachada frontal → Identificação (nº do imóvel)");
     var grupos = {};
     fotos.forEach(function(f){ var k = local(f); grupos[k] = grupos[k] || {geral:false, n:0}; grupos[k].n++; if (ehGeral(f.elemento)) grupos[k].geral = true; });
-    Object.keys(grupos).forEach(function(k){ if (!grupos[k].geral) add(false, k+": falta a vista geral do ambiente ("+grupos[k].n+(grupos[k].n>1?" fotos":" foto")+" de detalhe)"); });
-    fotos.forEach(function(f){ anomsDe(f).forEach(function(a){ if ((a.tipo==="Fissura" || a.tipo==="Trinca") && !medsDe(f).some(function(m){ return m.g==="fissura"; })) add(false, (f.etiqueta||"Foto")+": "+a.tipo.toLowerCase()+" sem abertura medida"); }); });
-    fotos.filter(function(f){ return f.pendente; }).forEach(function(f){ add(false, (f.etiqueta||"Foto")+": ficou sem salvar (sem legenda). Abra a foto e complete."); });
+    Object.keys(grupos).forEach(function(k){ if (!grupos[k].geral) add(false, "Falta a foto geral do ambiente", k+" ("+grupos[k].n+(grupos[k].n>1?" fotos":" foto")+" só de detalhe)"); });
+    fotos.forEach(function(f){ anomsDe(f).forEach(function(a){ if ((a.tipo==="Fissura" || a.tipo==="Trinca") && !medsDe(f).some(function(m){ return m.g==="fissura"; })) add(false, nFoto(f)+" · "+a.tipo+": falta medir a abertura (fissurômetro)", ondeFoto(f), f); }); });
+    fotos.filter(function(f){ return f.pendente; }).forEach(function(f){ add(false, nFoto(f)+": ficou sem salvar (sem legenda)", ondeFoto(f), f); });
     var pres = (v.presentes || []);
-    add(pres.length > 0, "Presentes registrados ("+pres.length+")");
-    add(pres.length > 0 && pres.every(function(p){ return !!p.assin; }), "Termo de comparecimento assinado por todos");
-    add(!!(v.campo && v.campo.ini && v.campo.fim), "Horário de início e término");
+    add(pres.length > 0, "Presentes cadastrados ("+pres.length+")", "Aba Dados → Presentes");
+    add(pres.length > 0 && pres.every(function(p){ return !!p.assin; }), "Termo de comparecimento assinado por todos", "Aba Dados → Presentes → Assinar");
+    add(!!(v.campo && v.campo.ini && v.campo.fim), "Horário de início e término da vistoria", "Aba Dados → Condições da vistoria");
     if (v.tipo==="Perícia judicial"){
       var qs = quesitosDe(v);
       add(qs.length > 0, "Quesitos cadastrados ("+qs.length+")");
@@ -2407,9 +2407,18 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       var faltam = SISTEMAS.filter(function(s){ return !sis[s]; });
       add(!faltam.length, faltam.length ? "Sistemas sem situação: "+faltam.join(", ") : "Todos os sistemas com situação");
     }
-    if (v.tipo==="Cautelar de vizinhança") add(!!(v.ident && v.ident.obra && v.ident.lado), "Obra geradora e lado da obra");
-    itens.sort(function(a,b){ return (a.ok?1:0)-(b.ok?1:0); });
-    itens.forEach(function(it){ ul.appendChild(el("li",{class:it.ok?"":"falta"},[(it.ok?"Feito: ":"Falta: ")+it.txt])); });
+    if (v.tipo==="Cautelar de vizinhança") add(!!(v.ident && v.ident.obra && v.ident.lado), "Obra geradora e lado da obra", "Aba Dados → Identificação");
+    var ordemG = function(i){ return i.ok ? 2 : (i.foto ? 1 : 0); };
+    itens = itens.map(function(i,k){ i.k = k; return i; }).sort(function(a,b){ return (ordemG(a)-ordemG(b)) || (a.k-b.k); });
+    var grupoAtual = null;
+    itens.forEach(function(it){
+      var g = it.ok ? "Feito" : (it.foto ? "Fotos para completar" : "Falta");
+      if (g !== grupoAtual){ ul.appendChild(el("li",{class:"ckg"},[g])); grupoAtual = g; }
+      var filhos = [el("span",{class:"ckt"},[el("b",{text:it.txt})].concat(it.sub ? [el("small",{text:it.sub})] : []))];
+      if (it.foto) filhos.push(el("button",{class:"ckb",type:"button",onclick:function(){ abrirFolha(it.foto); }},["Abrir"]));
+      ul.appendChild(el("li",{class:it.ok?"":"falta"},filhos));
+    });
+    try { renderFrases(); } catch(e){}
     var nf = itens.filter(function(i){ return !i.ok; }).length;
     $("tab-n").textContent = fotos.length ? "("+fotos.length+")" : "";
     return nf;
@@ -3293,6 +3302,28 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
     t.appendChild(el("b",{text:"Foto "+n+" "}));
     t.appendChild(falta.length ? el("span",{class:"falta",text:"· falta: "+falta.join(", ")}) : document.createTextNode("· pronta para salvar"));
   }
+  var FRASES_BASE = ["Vista geral do ambiente","Marcas de uso","Sem anomalia visível","Parede de divisa com a obra","Fissura no revestimento","Revestimento cerâmico","Forro de PVC","Piso cerâmico"];
+  function frasesCont(){ try { return JSON.parse(lsGet("frases") || "{}") || {}; } catch(e){ return {}; } }
+  function contarFrase(t){
+    t = (t||"").trim().replace(/\s+/g," "); if (t.length < 3 || t.length > 70) return;
+    t = t.charAt(0).toUpperCase()+t.slice(1).replace(/[.;]$/,"");
+    var c = frasesCont(); c[t] = (c[t]||0)+1; lsSet("frases", JSON.stringify(c)); renderFrases();
+  }
+  function renderFrases(){
+    var box = $("frases"); if (!box) return; box.textContent = "";
+    var c = frasesCont(), cont = {};
+    Object.keys(c).forEach(function(k){ cont[k] = (cont[k]||0) + c[k]; });
+    (fotos||[]).forEach(function(f){ var t = (f.nota||"").trim(); if (t && t.length <= 70) cont[t] = (cont[t]||0) + 1; });
+    var lista = Object.keys(cont).filter(function(k){ return cont[k] >= 2; }).sort(function(a,b){ return cont[b]-cont[a]; });
+    FRASES_BASE.forEach(function(x){ if (lista.indexOf(x) < 0) lista.push(x); });
+    lista.slice(0, 12).forEach(function(x){
+      box.appendChild(el("button",{type:"button",onclick:function(){
+        var ta = $("f-nota"), v = ta.value.trim();
+        ta.value = v ? v.replace(/[.;]?$/,"") + "; " + x.charAt(0).toLowerCase() + x.slice(1) : x;
+        ta.dispatchEvent(new Event("input"));
+      }},[x]));
+    });
+  }
   async function salvarFotoAtual(){
     if (!vinc) return;
     var falta = pendencias();
@@ -3303,6 +3334,7 @@ svg.ov .rasc{fill:rgba(196,106,18,.15);stroke:#C46A12;stroke-width:2;vector-effe
       return;
     }
     var n = "F"+String(vinc.seq).padStart(3,"0");
+    contarFrase($("f-nota").value);
     if (vincTimer){ clearTimeout(vincTimer); vincTimer = null; }
     vinc.ultimo = ""; await salvarVinculo();
     var kS = vinc.key, vS = vinc.vid, pS = pend.filter(function(x){ return x.key === kS; })[0];
